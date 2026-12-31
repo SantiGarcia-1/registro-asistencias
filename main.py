@@ -25,6 +25,7 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -133,20 +134,30 @@ class NormalizePathMiddleware:
                 for k, v in scope.get("headers", [])
             }
             raw_path = scope.get("path") or "/"
+            query_string = scope.get("query_string", b"").decode("latin1")
+            query_params = parse_qs(query_string)
+            path_param = (query_params.get("__path") or [None])[0]
+
             path = raw_path
             header_usado = ""
 
-            # 1) Si el gateway conservó una ruta original útil, usarla.
-            for header in _ORIGINAL_PATH_HEADERS:
-                original = headers.get(header)
-                if not original:
-                    continue
-                candidato = original.split("?", 1)[0].strip()
-                # Evita confundir la ruta lógica de la función (/api/index).
-                if candidato.startswith("/") and "/api/index" not in candidato:
-                    path = candidato
-                    header_usado = header
-                    break
+            # 0) Vercel reescribe hacia /api/index?__path=<ruta original>
+            #    porque el runtime Python entrega siempre la ruta de la función.
+            if path_param:
+                path = path_param if path_param.startswith("/") else "/" + path_param
+
+            # 1) Si el gateway conservó una ruta original útil en una cabecera.
+            if not path_param:
+                for header in _ORIGINAL_PATH_HEADERS:
+                    original = headers.get(header)
+                    if not original:
+                        continue
+                    candidato = original.split("?", 1)[0].strip()
+                    # Evita confundir la ruta lógica de la función (/api/index).
+                    if candidato.startswith("/") and "/api/index" not in candidato:
+                        path = candidato
+                        header_usado = header
+                        break
 
             # 2) Quitar prefijos lógicos con los que el runtime monte la función.
             for prefijo in (*_FUNC_PREFIXES, "/index"):
@@ -165,7 +176,7 @@ class NormalizePathMiddleware:
                 "raw": raw_path,
                 "final": path,
                 "header": header_usado,
-                "query": scope.get("query_string", b"").decode("latin1")[:160],
+                "query": query_string[:160],
             }
 
             # Diagnóstico completo bajo demanda, antes de entrar al router.
