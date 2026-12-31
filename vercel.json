@@ -8,13 +8,7 @@
   ],
   "functions": {
     "api/index.py": {
-      "includeFiles": [
-        "main.py",
-        "db.py",
-        "excel_service.py",
-        "static/index.html",
-        "static/**"
-      ]
+      "includeFiles": "{main.py,db.py,excel_service.py,static/**}"
     }
   }
 }
