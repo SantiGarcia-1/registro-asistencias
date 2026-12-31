@@ -1,0 +1,20 @@
+# Entorno virtual y cachés (no se suben al deploy)
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Secretos locales
+.env
+.env.*
+!.env.example
+
+# Datos / exportaciones locales
+data/
+*.xlsx
+
+# Archivos de pruebas y sistema
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store

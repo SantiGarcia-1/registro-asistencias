@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Asistencia · Reuniones 2027</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231F4E78'/%3E%3Cpath d='M27 52l15 15 31-34' stroke='white' stroke-width='11' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --blue: #1F4E78;
+      --blue-dark: #163a5a;
+      --blue-soft: #eaf1f8;
+      --green: #00B050;
+      --green-dark: #008a3e;
+      --green-soft: #e7f7ef;
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #1c2733;
+      --muted: #66768a;
+      --line: #e2e8f0;
+      --danger: #c0392b;
+      --danger-dark: #962d22;
+      --danger-soft: #fdecea;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(23, 54, 84, 0.08), 0 2px 8px rgba(23, 54, 84, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background:
+        radial-gradient(1200px 400px at 80% -120px, #dce8f5 0%, rgba(220,232,245,0) 60%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 22px 18px 64px;
+    }
+
+    /* ---------- Encabezado ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+    .brand-mark {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--blue) 0%, var(--blue-dark) 100%);
+      display: grid;
+      place-items: center;
+      flex: none;
+      box-shadow: 0 8px 18px rgba(31, 78, 120, 0.35);
+    }
+
+    .brand-mark svg { width: 28px; height: 28px; }
+
+    .brand h1 {
+      font-size: 21px;
+      line-height: 1.2;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .brand .subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ---------- Botones ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      border-radius: 11px;
+      padding: 11px 18px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease,
+        transform 0.05s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(31, 78, 120, 0.25);
+    }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; box-shadow: none; }
+
+    .btn-ghost {
+      background: #fff;
+      color: var(--blue);
+      border-color: var(--line);
+    }
+    .btn-ghost:hover { border-color: var(--blue); background: var(--blue-soft); }
+
+    .btn svg { width: 17px; height: 17px; }
+
+    /* ---------- Tarjetas ---------- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    /* ---------- Tarjeta de fecha + contador ---------- */
+    .date-card {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .date-field { display: flex; flex-direction: column; gap: 7px; }
+
+    .date-field label,
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    input[type="date"] {
+      font: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 10px 13px;
+      border: 1.5px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      color-scheme: light;
+    }
+
+    input[type="date"]:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(31, 78, 120, 0.15);
+    }
+
+    .date-meta { display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
+
+    .date-label {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+    }
+
+    .date-weekday {
+      font-size: 13.5px;
+      color: var(--muted);
+      text-transform: capitalize;
+    }
+
+    .date-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      width: fit-content;
+      margin-top: 3px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-radius: 999px;
+      padding: 3.5px 10px;
+    }
+    .date-hint[hidden] { display: none; }
+
+    .counter {
+      margin-left: auto;
+      text-align: right;
+      min-width: 168px;
+    }
+
+    .counter-num { line-height: 1; }
+
+    #present-count {
+      font-size: 38px;
+      font-weight: 800;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .counter-total {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .counter-caption {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin: 5px 0 9px;
+      font-weight: 700;
+    }
+
+    .progress {
+      height: 9px;
+      background: #e7edf4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green-dark), var(--green));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ---------- Formulario agregar ---------- */
+    .add-form {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .name-input-wrap { flex: 1 1 240px; min-width: 200px; }
+
+    input[type="text"],
+    input[type="search"] {
+      width: 100%;
+      font: inherit;
+      font-size: 15.5px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input[type="text"]:focus,
+    input[type="search"]:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(31, 78, 120, 0.15);
+    }
+
+    .check-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      color: var(--ink);
+      user-select: none;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 8px 4px;
+    }
+
+    .check-line input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      accent-color: var(--green);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .check-line strong { color: var(--blue); }
+
+    .form-error {
+      margin: 12px 0 0;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger-dark);
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid #f5c6c0;
+    }
+
+    /* ---------- Buscador ---------- */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 2px 10px;
+    }
+
+    .search-box { position: relative; flex: 1; }
+
+    .search-box .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #search-input { padding-left: 43px; padding-right: 38px; }
+
+    .clear-search {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 25px;
+      height: 25px;
+      border: 0;
+      border-radius: 50%;
+      background: #dfe6ee;
+      color: #415063;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+    .clear-search:hover { background: #cfd9e4; }
+    .clear-search[hidden] { display: none; }
+
+    /* Oculta el botón de borrar nativo de los inputs type=search
+       (usamos nuestro propio botón consistente en todos los navegadores). */
+    #search-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .filter-count {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-weight: 600;
+      min-width: 70px;
+      text-align: right;
+    }
+
+    /* ---------- Lista de personas ---------- */
+    .list-card { padding: 0; overflow: hidden; }
+
+    .list-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 17px 22px 13px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .list-head h2 { margin: 0; font-size: 16px; }
+
+    .list-hint { font-size: 12.5px; color: var(--muted); }
+
+    .person-list { list-style: none; margin: 0; padding: 0; }
+
+    .person {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 20px;
+      border-bottom: 1px solid #edf1f6;
+      cursor: pointer;
+      transition: background 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .person:last-child { border-bottom: 0; }
+    .person:hover { background: #f6f9fc; }
+    .person:focus-visible { outline: 3px solid rgba(31, 78, 120, 0.35); outline-offset: -3px; }
+
+    .person.is-present {
+      background: linear-gradient(90deg, var(--green-soft) 0%, rgba(231, 247, 239, 0.35) 55%, transparent 100%);
+    }
+    .person.is-present:hover {
+      background: linear-gradient(90deg, #dcf3e7 0%, rgba(220, 243, 231, 0.4) 55%, transparent 100%);
+    }
+
+    .person.is-busy { cursor: progress; }
+
+    .avatar {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: none;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      color: #fff;
+      background: var(--avatar-color, var(--blue));
+      transition: background 0.2s ease;
+      user-select: none;
+    }
+    .person.is-present .avatar { background: var(--green); }
+
+    .person-info { flex: 1; min-width: 0; }
+
+    .person-name {
+      display: block;
+      font-weight: 700;
+      font-size: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .person-status {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .person.is-present .person-status { color: var(--green-dark); font-weight: 700; }
+    .person.is-busy .person-status { color: var(--blue); font-weight: 700; }
+
+    /* Switch grande */
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      background: none;
+      border: 0;
+      padding: 7px 4px 7px 10px;
+      margin: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      font: inherit;
+      flex: none;
+    }
+    .toggle:focus-visible { outline: 3px solid rgba(0, 176, 80, 0.4); outline-offset: 2px; }
+
+    .person-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+    }
+
+    .delete-person {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: #9aa8b8;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      flex: none;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .delete-person svg { width: 18px; height: 18px; }
+    .delete-person:hover {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: #f3c4bd;
+    }
+    .delete-person:focus-visible {
+      outline: 3px solid rgba(192, 57, 43, 0.35);
+      outline-offset: 2px;
+    }
+    .person.is-busy .delete-person { opacity: 0.45; pointer-events: none; }
+
+    .toggle-text {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #8a97a7;
+      min-width: 62px;
+      text-align: right;
+      transition: color 0.15s ease;
+    }
+    .person.is-present .toggle-text { color: var(--green-dark); }
+
+    .switch-track {
+      width: 54px;
+      height: 31px;
+      border-radius: 999px;
+      background: #c6d0dd;
+      position: relative;
+      transition: background 0.2s ease;
+      flex: none;
+      direction: ltr;
+    }
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(20, 40, 60, 0.35);
+      transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    .toggle[aria-checked="true"] .switch-track { background: var(--green); }
+    .toggle[aria-checked="true"] .switch-thumb { transform: translateX(23px); }
+
+    /* ---------- Estados vacíos / carga / error ---------- */
+    .state-box {
+      text-align: center;
+      padding: 52px 26px;
+      color: var(--muted);
+    }
+
+    .state-icon {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: var(--blue-soft);
+      color: var(--blue);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 16px;
+    }
+    .state-icon svg { width: 38px; height: 38px; }
+    .state-icon.is-error { background: var(--danger-soft); color: var(--danger); }
+
+    .state-box h3 { margin: 0 0 7px; color: var(--ink); font-size: 18px; }
+    .state-box p { margin: 0 auto 18px; max-width: 380px; font-size: 14px; line-height: 1.55; }
+    .state-box p strong { color: var(--ink); }
+
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 56px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .big-spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid #dbe4ee;
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .inline-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.45);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Pie / hint de guardado ---------- */
+    .save-hint {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 18px 0 0;
+      transition: color 0.2s ease;
+    }
+    .save-hint code {
+      background: #e2e9f2;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      color: var(--blue-dark);
+    }
+    .save-hint.saved { color: var(--green-dark); font-weight: 700; }
+
+    /* ---------- Banner de errores (en flujo, no tapa contenido) ---------- */
+    .banner-region {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--danger-soft);
+      border: 1px solid #f2c4bd;
+      border-left: 5px solid var(--danger);
+      color: var(--danger-dark);
+      box-shadow: 0 10px 26px rgba(192, 57, 43, 0.14);
+      animation: banner-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .banner-icon { flex: none; display: grid; place-items: center; margin-top: 1px; }
+    .banner .toast-icon { width: 22px; height: 22px; }
+    .banner-msg { flex: 1; font-size: 14px; line-height: 1.5; font-weight: 600; }
+
+    .banner-close {
+      flex: none;
+      border: 0;
+      background: transparent;
+      color: var(--danger-dark);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 5px;
+      border-radius: 8px;
+    }
+    .banner-close:hover { background: rgba(192, 57, 43, 0.12); }
+
+    @keyframes banner-in {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ---------- Toasts (avisos transitorios, abajo a la derecha) ---------- */
+    .toast-region {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(400px, calc(100vw - 28px));
+    }
+
+    .toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 13px 13px 13px 15px;
+      border-radius: 13px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 16px 40px rgba(15, 35, 55, 0.2);
+      font-size: 14px;
+      line-height: 1.45;
+      animation: toast-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.removing { animation: toast-out 0.2s ease forwards; }
+
+    .toast.error { border-left: 5px solid var(--danger); background: #fff8f7; }
+    .toast.success { border-left: 5px solid var(--green); background: #f6fdf9; }
+    .toast.info { border-left: 5px solid var(--blue); }
+
+    .toast-icon { flex: none; width: 21px; height: 21px; margin-top: 1px; }
+    .toast.error .toast-icon { color: var(--danger); }
+    .toast.success .toast-icon { color: var(--green); }
+    .toast.info .toast-icon { color: var(--blue); }
+
+    .toast-msg { flex: 1; }
+    .toast-close {
+      flex: none;
+      border: 0;
+      background: none;
+      color: #93a1b3;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 3px;
+      border-radius: 6px;
+    }
+    .toast-close:hover { color: var(--ink); background: #eef2f7; }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toast-out {
+      to { opacity: 0; transform: translateX(20px); }
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 680px) {
+      .app { padding: 16px 12px 48px; }
+      .card { padding: 17px 16px; }
+      .date-card { gap: 16px; }
+      .counter {
+        margin-left: 0;
+        text-align: left;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .counter-num { font-size: 30px; }
+      .counter-caption { margin: 0; }
+      .progress { flex: 1 1 120px; min-width: 110px; }
+      .list-head { padding: 15px 16px 11px; flex-direction: column; gap: 2px; }
+      .person { padding: 12px 14px; gap: 11px; }
+      .avatar { width: 41px; height: 41px; font-size: 14px; }
+      .toggle { gap: 8px; padding-left: 4px; }
+      .toggle-text { display: none; }
+      .person-actions { gap: 0; }
+      .delete-person { width: 34px; height: 34px; }
+      .brand h1 { font-size: 18px; }
+      .brand-mark { width: 44px; height: 44px; border-radius: 12px; }
+      .topbar .btn { padding: 10px 14px; font-size: 13.5px; }
+      .filter-count { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 12.5l4.2 4.2L19 7" stroke="#fff" stroke-width="2.8"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <h1>Registro de Asistencia</h1>
+          <p class="subtitle">Reuniones 2027 · Datos en MongoDB · Excel descargable</p>
+        </div>
+      </div>
+
+      <a class="btn btn-ghost" id="download-btn" href="/api/download" download
+         title="Descargar el libro Registro_Asistencia_2027.xlsx">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" />
+        </svg>
+        Descargar Excel
+      </a>
+    </header>
+
+    <div class="banner-region" id="banner-region" aria-live="assertive"></div>
+
+    <!-- Fecha y resumen -->
+    <section class="card date-card" aria-label="Fecha y resumen">
+      <div class="date-field">
+        <label for="date-input">Fecha de la reunión</label>
+        <input type="date" id="date-input" />
+      </div>
+
+      <div class="date-meta">
+        <span class="date-label" id="date-label">—</span>
+        <span class="date-weekday" id="date-weekday">Elegí una fecha</span>
+        <span class="date-hint" id="date-new-hint" hidden>
+          Fecha sin registros: se incluirá como columna nueva en el Excel al marcar la primera presencia
+        </span>
+      </div>
+
+      <div class="counter" aria-live="polite">
+        <div class="counter-num">
+          <span id="present-count">0</span><span class="counter-total"> / <span id="people-count">0</span></span>
+        </div>
+        <div class="counter-caption">presentes</div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="0" id="progress">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agregar persona -->
+    <section class="card" aria-label="Agregar persona">
+      <h2>Agregar persona nueva</h2>
+      <form class="add-form" id="add-form" autocomplete="off">
+        <div class="name-input-wrap">
+          <label class="field-label" for="name-input" style="display:block;margin-bottom:7px;">
+            Nombre completo
+          </label>
+          <input type="text" id="name-input" name="name" placeholder="Ej.: María González"
+                 maxlength="120" autocomplete="off" />
+        </div>
+
+        <label class="check-line" for="present-new">
+          <input type="checkbox" id="present-new" checked />
+          <span>Presente en <strong id="add-date-label">esta fecha</strong></span>
+        </label>
+
+        <button class="btn btn-primary" type="submit" id="add-btn">
+          <span class="inline-spinner" id="add-spinner" hidden></span>
+          <span id="add-btn-label">Agregar persona</span>
+        </button>
+      </form>
+      <p class="form-error" id="form-error" hidden></p>
+    </section>
+
+    <!-- Buscador -->
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+          <path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" />
+        </svg>
+        <input type="search" id="search-input" placeholder="Buscar persona por nombre…"
+               autocomplete="off" aria-label="Buscar persona por nombre" />
+        <button type="button" class="clear-search" id="clear-search"
+                aria-label="Limpiar búsqueda" hidden>&times;</button>
+      </div>
+      <span class="filter-count" id="filter-count"></span>
+    </div>
+
+    <!-- Lista -->
+    <section class="card list-card" aria-label="Lista de personas">
+      <div class="list-head">
+        <h2>Personas</h2>
+        <span class="list-hint">Tocá una fila o el interruptor para alternar la presencia</span>
+      </div>
+      <div id="list-container">
+        <div class="loading-state">
+          <span class="big-spinner" aria-hidden="true"></span>
+          <span>Cargando registro…</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="save-hint" id="save-hint">
+      Los cambios se guardan automáticamente en la base de datos
+      <code>MongoDB Atlas · asistencias_2027</code>
+    </p>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* -------------------- Utilidades -------------------- */
+
+    function $(id) { return document.getElementById(id); }
+
+    function todayISO() {
+      const n = new Date();
+      const y = n.getFullYear();
+      const m = String(n.getMonth() + 1).padStart(2, "0");
+      const d = String(n.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function initials(name) {
+      const parts = String(name).trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return "?";
+      const first = parts[0].charAt(0);
+      const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
+      return (first + last).toUpperCase();
+    }
+
+    const AVATAR_COLORS = [
+      "#1F4E78", "#2E6DA4", "#0E7C66", "#7A4FB0",
+      "#B45309", "#BE3455", "#0F766E", "#4338CA"
+    ];
+
+    function colorFor(name) {
+      let hash = 0;
+      for (const ch of String(name)) {
+        hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+      }
+      return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+    }
+
+    function formatLongDate(iso) {
+      const dt = new Date(iso + "T00:00:00");
+      if (isNaN(dt.getTime())) return "";
+      return dt.toLocaleDateString("es-ES", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric"
+      });
+    }
+
+    /* -------------------- Iconos SVG (toasts / estados) -------------------- */
+
+    const ICONS = {
+      error: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1.2" fill="currentColor"/></svg>',
+      success: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M8 12.3l2.6 2.6L16.2 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      info: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/></svg>',
+      people: '<svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3.4" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 19c.7-3 2.9-4.6 5.5-4.6s4.8 1.6 5.5 4.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M15.5 5.4a3.4 3.4 0 010 6.3M17.5 14.7c1.7.7 2.8 2 3.2 4.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+      search: '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      warning: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 4l9 16H3l9-16z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-9 0l.8 12.2A2 2 0 008.8 21h6.4a2 2 0 002-1.8L18 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+    };
+
+    /* -------------------- Estado global -------------------- */
+
+    const state = {
+      date: todayISO(),
+      data: null,          // respuesta /api/state
+      filter: "",
+      pendingIds: new Set()
+    };
+
+    let saveHintTimer = null;
+
+    /* -------------------- Cliente API -------------------- */
+
+    async function requestJSON(url, options) {
+      let response;
+      try {
+        response = await fetch(url, options);
+      } catch (networkErr) {
+        throw new Error(
+          "No se pudo conectar con el servidor local. Verificá que esté corriendo (uvicorn main:app)."
+        );
+      }
+
+      if (response.ok) {
+        if (response.status === 204) return null;
+        return response.json();
+      }
+
+      let message = "Ocurrió un error inesperado (" + response.status + ").";
+      try {
+        const data = await response.json();
+        if (data && data.detail) {
+          if (Array.isArray(data.detail)) {
+            message = data.detail
+              .map(function (e) { return e.msg || JSON.stringify(e); })
+              .join(" ");
+          } else {
+            message = String(data.detail);
+          }
+        }
+      } catch (_) { /* cuerpo no JSON */ }
+
+      const error = new Error(message);
+      error.status = response.status;
+      throw error;
+    }
+
+    const api = {
+      getState: function (date) {
+        return requestJSON("/api/state?date=" + encodeURIComponent(date));
+      },
+      setAttendance: function (personaId, date, present) {
+        return requestJSON("/api/attendance", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ persona_id: personaId, date: date, present: present })
+        });
+      },
+      addPerson: function (name, date, present) {
+        return requestJSON("/api/people", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name, date: date, present: present })
+        });
+      },
+      deletePerson: function (personaId, date) {
+        return requestJSON(
+          "/api/people/" + encodeURIComponent(personaId) +
+          "?date=" + encodeURIComponent(date),
+          { method: "DELETE" }
+        );
+      }
+    };
+
+    /* -------------------- Toasts -------------------- */
+
+    function showToast(message, type, sticky) {
+      type = type || "info";
+      // Evita apilar el mismo error mientras el usuario no lo cierra.
+      const region = $("toast-region");
+      const duplicated = Array.prototype.some.call(
+        region.querySelectorAll(".toast-msg"),
+        function (node) { return node.textContent === message; }
+      );
+      if (duplicated) return null;
+
+      const toast = document.createElement("div");
+      toast.className = "toast " + type;
+      toast.setAttribute("role", type === "error" ? "alert" : "status");
+      toast.innerHTML =
+        ICONS[type] +
+        '<span class="toast-msg"></span>' +
+        '<button type="button" class="toast-close" aria-label="Cerrar aviso">&times;</button>';
+      toast.querySelector(".toast-msg").textContent = message;
+
+      function close() {
+        if (toast.classList.contains("removing")) return;
+        toast.classList.add("removing");
+        toast.addEventListener("animationend", function () { toast.remove(); });
+        setTimeout(function () { toast.remove(); }, 260);
+      }
+
+      toast.querySelector(".toast-close").addEventListener("click", close);
+      region.appendChild(toast);
+
+      if (!sticky) {
+        setTimeout(close, 4200);
+      }
+      return toast;
+    }
+
+    /* Los errores persistentes (p. ej. Excel bloqueado) se muestran en un
+       banner en línea, que no tapa el contador ni la lista. */
+    function showError(message) {
+      const region = $("banner-region");
+      region.innerHTML = "";
+
+      const banner = document.createElement("div");
+      banner.className = "banner error";
+      banner.setAttribute("role", "alert");
+      banner.innerHTML =
+        '<span class="banner-icon">' + ICONS.error + "</span>" +
+        '<span class="banner-msg"></span>' +
+        '<button type="button" class="banner-close" aria-label="Cerrar aviso">&times;</button>';
+      banner.querySelector(".banner-msg").textContent = message;
+      banner.querySelector(".banner-close").addEventListener("click", function () {
+        banner.remove();
+      });
+      region.appendChild(banner);
+      return banner;
+    }
+
+    function clearBanners() {
+      $("banner-region").innerHTML = "";
+    }
+
+    /* -------------------- Render -------------------- */
+
+    function renderLoading() {
+      $("list-container").innerHTML =
+        '<div class="loading-state"><span class="big-spinner" aria-hidden="true"></span>' +
+        "<span>Cargando registro…</span></div>";
+    }
+
+    function renderLoadError(message) {
+      const box = $("list-container");
+      box.innerHTML =
+        '<div class="state-box">' +
+          '<div class="state-icon is-error">' + ICONS.warning + "</div>" +
+          "<h3>No se pudo cargar el registro</h3>" +
+          "<p>" + escapeHtml(message) + "</p>" +
+          '<button class="btn btn-primary" id="retry-btn" type="button">Reintentar</button>' +
+        "</div>";
+      $("retry-btn").addEventListener("click", function () {
+        loadState({ showLoading: true });
+      });
+    }
+
+    function renderEmptyNoPeople() {
+      return (
+        '<div class="state-box">' +
+          '<div class="state-icon">' + ICONS.people + "</div>" +
+          "<h3>Todavía no hay personas registradas</h3>" +
+          "<p>Agregá la primera persona con el formulario de arriba. " +
+          "Podés dejar la casilla marcada para anotarla presente en la fecha seleccionada.</p>" +
+          '<button class="btn btn-primary" id="empty-add-btn" type="button">Agregar la primera persona</button>' +
+        "</div>"
+      );
+    }
+
+    function renderEmptyNoMatch(filter) {
+      return (
+        '<div class="state-box">' +
+          '<div class="state-icon">' + ICONS.search + "</div>" +
+          "<h3>Sin coincidencias</h3>" +
+          "<p>No encontramos ninguna persona que coincida con " +
+          "<strong>&ldquo;" + escapeHtml(filter) + "&rdquo;</strong>.</p>" +
+          '<button class="btn btn-ghost" id="empty-clear-btn" type="button">Limpiar búsqueda</button>' +
+        "</div>"
+      );
+    }
+
+    function renderPerson(person) {
+      const busy = state.pendingIds.has(person.id);
+      const li = document.createElement("li");
+      li.className =
+        "person" + (person.present ? " is-present" : "") + (busy ? " is-busy" : "");
+      li.dataset.id = String(person.id);
+
+      const ariaLabel =
+        (person.present ? "Quitar presencia a " : "Marcar presente a ") + person.name;
+      const deleteLabel = "Eliminar a " + person.name;
+
+      li.innerHTML =
+        '<div class="avatar" style="--avatar-color:' + colorFor(person.name) + '" aria-hidden="true">' +
+          escapeHtml(initials(person.name)) +
+        "</div>" +
+        '<div class="person-info">' +
+          '<span class="person-name">' + escapeHtml(person.name) + "</span>" +
+          '<span class="person-status">' +
+            (busy ? "Guardando…" : (person.present ? "Presente" : "Ausente · tocá para marcar")) +
+          "</span>" +
+        "</div>" +
+        '<div class="person-actions">' +
+          '<button type="button" class="toggle" role="switch" ' +
+            'aria-checked="' + (person.present ? "true" : "false") + '" ' +
+            'aria-label="' + escapeHtml(ariaLabel) + '"' +
+            (busy ? ' aria-busy="true"' : "") + ">" +
+            '<span class="toggle-text">' + (person.present ? "Presente" : "Ausente") + "</span>" +
+            '<span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>' +
+          "</button>" +
+          '<button type="button" class="delete-person" ' +
+            'aria-label="' + escapeHtml(deleteLabel) + '" title="Eliminar persona">' +
+            ICONS.trash +
+          "</button>" +
+        "</div>";
+
+      return li;
+    }
+
+    function render() {
+      const data = state.data;
+      if (!data) return;
+
+      // Recordar el foco del teclado dentro de la lista para restaurarlo.
+      const listEl = $("list-container");
+      const hadListFocus = listEl.contains(document.activeElement);
+      const focusedPerson = document.activeElement &&
+        document.activeElement.closest &&
+        document.activeElement.closest(".person")
+        ? document.activeElement.closest(".person")
+        : null;
+      const focusedId = focusedPerson ? focusedPerson.dataset.id : null;
+      const focusedWasDelete = !!(document.activeElement &&
+        document.activeElement.classList &&
+        document.activeElement.classList.contains("delete-person"));
+
+      // Encabezados de fecha.
+      $("date-label").textContent = data.label;
+      $("date-weekday").textContent = formatLongDate(state.date);
+      $("add-date-label").textContent = data.label;
+
+      // Aviso de columna de fecha inexistente (se crea en el primer guardado).
+      $("date-new-hint").hidden = data.date_exists === true;
+
+      // Contadores (calculados desde las personas para que el optimismo sea coherente).
+      const allPeople = data.people || [];
+      const presentCount = allPeople.filter(function (p) { return p.present; }).length;
+      $("present-count").textContent = String(presentCount);
+      $("people-count").textContent = String(allPeople.length);
+
+      const pct = allPeople.length
+        ? Math.round((presentCount / allPeople.length) * 100)
+        : 0;
+      const bar = $("progress-bar");
+      bar.style.width = pct + "%";
+      $("progress").setAttribute("aria-valuenow", String(pct));
+
+      // Filtro.
+      const query = state.filter.trim().toLowerCase();
+      const visible = query
+        ? allPeople.filter(function (p) {
+            return p.name.toLowerCase().indexOf(query) !== -1;
+          })
+        : allPeople.slice();
+
+      $("clear-search").hidden = state.filter.length === 0;
+      $("filter-count").textContent = query
+        ? visible.length + " de " + allPeople.length
+        : (allPeople.length ? allPeople.length + (allPeople.length === 1 ? " persona" : " personas") : "");
+
+      // Lista / estados vacíos.
+      if (allPeople.length === 0) {
+        listEl.innerHTML = renderEmptyNoPeople();
+        const addBtn = $("empty-add-btn");
+        if (addBtn) addBtn.addEventListener("click", function () { $("name-input").focus(); });
+      } else if (visible.length === 0) {
+        listEl.innerHTML = renderEmptyNoMatch(state.filter.trim());
+        const clearBtn = $("empty-clear-btn");
+        if (clearBtn) clearBtn.addEventListener("click", clearSearch);
+      } else {
+        const ul = document.createElement("ul");
+        ul.className = "person-list";
+        const frag = document.createDocumentFragment();
+        visible.forEach(function (person) { frag.appendChild(renderPerson(person)); });
+        ul.appendChild(frag);
+        listEl.innerHTML = "";
+        listEl.appendChild(ul);
+      }
+
+      // Restaurar foco del control usado si la acción vino del teclado.
+      if (hadListFocus && focusedId) {
+        const selector = '.person[data-id="' + focusedId + '"] ' +
+          (focusedWasDelete ? ".delete-person" : ".toggle");
+        const next = listEl.querySelector(selector);
+        if (next) next.focus();
+      }
+    }
+
+    function flashSaved() {
+      const hint = $("save-hint");
+      hint.classList.add("saved");
+      hint.textContent = "✓ Cambios guardados en la base de datos";
+      clearTimeout(saveHintTimer);
+      saveHintTimer = setTimeout(function () {
+        hint.classList.remove("saved");
+        hint.innerHTML =
+          "Los cambios se guardan automáticamente en la base de datos " +
+          "<code>MongoDB Atlas · asistencias_2027</code>";
+      }, 2200);
+    }
+
+    /* -------------------- Carga de estado -------------------- */
+
+    async function loadState(options) {
+      options = options || {};
+      if (options.showLoading) renderLoading();
+      try {
+        state.data = await api.getState(state.date);
+        render();
+        return state.data;
+      } catch (err) {
+        state.data = null;
+        // El propio estado de error de la lista muestra el mensaje y Reintentar.
+        renderLoadError(err.message);
+        return null;
+      }
+    }
+
+    /* -------------------- Toggle de asistencia -------------------- */
+
+    async function toggleAttendance(personaId) {
+      if (state.pendingIds.has(personaId)) return;
+      const person = state.data.people.find(function (p) { return p.id === personaId; });
+      if (!person) return;
+
+      const nextValue = !person.present;
+      state.pendingIds.add(personaId);
+      person.present = nextValue; // actualización optimista
+      render();
+
+      try {
+        const data = await api.setAttendance(personaId, state.date, nextValue);
+        state.data = data;
+        clearBanners();
+        flashSaved();
+      } catch (err) {
+        showError(err.message);
+        // Reconciliar con el servidor (descarta el optimismo).
+        await loadState();
+      } finally {
+        state.pendingIds.delete(personaId);
+        render();
+      }
+    }
+
+    /* -------------------- Eliminar persona -------------------- */
+
+    async function deletePerson(personaId, nombre) {
+      if (state.pendingIds.has(personaId)) return;
+
+      const confirmado = window.confirm(
+        '¿Eliminar a "' + nombre + '" del registro?\n\n' +
+        "Se borrará la persona y todas sus asistencias de forma permanente. " +
+        "Esta acción no se puede deshacer."
+      );
+      if (!confirmado) return;
+
+      state.pendingIds.add(personaId);
+      render();
+
+      try {
+        const data = await api.deletePerson(personaId, state.date);
+        state.data = data;
+        clearBanners();
+        showToast("«" + nombre + "» fue eliminada del registro.", "success");
+      } catch (err) {
+        showError(err.message);
+        await loadState();
+      } finally {
+        state.pendingIds.delete(personaId);
+        render();
+      }
+    }
+
+    /* -------------------- Búsqueda -------------------- */
+
+    function clearSearch() {
+      state.filter = "";
+      $("search-input").value = "";
+      render();
+      $("search-input").focus();
+    }
+
+    /* -------------------- Formulario alta -------------------- */
+
+    function setAddBusy(busy) {
+      $("add-btn").disabled = busy;
+      $("name-input").disabled = busy;
+      $("present-new").disabled = busy;
+      $("add-spinner").hidden = !busy;
+      $("add-btn-label").textContent = busy ? "Guardando…" : "Agregar persona";
+    }
+
+    function showFormError(message) {
+      const box = $("form-error");
+      box.textContent = message;
+      box.hidden = false;
+    }
+
+    function hideFormError() {
+      const box = $("form-error");
+      box.textContent = "";
+      box.hidden = true;
+    }
+
+    async function submitNewPerson(event) {
+      event.preventDefault();
+      hideFormError();
+
+      const input = $("name-input");
+      const name = input.value.trim();
+      if (!name) {
+        showFormError("Escribí el nombre completo de la persona.");
+        input.focus();
+        return;
+      }
+
+      const present = $("present-new").checked;
+      setAddBusy(true);
+      try {
+        const data = await api.addPerson(name, state.date, present);
+        state.data = data;
+        clearBanners();
+        input.value = "";
+        $("present-new").checked = true;
+        state.filter = "";
+        $("search-input").value = "";
+        render();
+        showToast(
+          "«" + name + "» se agregó correctamente" +
+          (present ? " y quedó marcada presente." : "."),
+          "success"
+        );
+        input.focus();
+      } catch (err) {
+        // El error se muestra junto al formulario (duplicado, Mongo caído, etc.).
+        showFormError(err.message);
+      } finally {
+        setAddBusy(false);
+      }
+    }
+
+    /* -------------------- Eventos e inicio -------------------- */
+
+    function bindEvents() {
+      const dateInput = $("date-input");
+      dateInput.value = state.date;
+      dateInput.addEventListener("change", function () {
+        if (!dateInput.value) {
+          dateInput.value = state.date;
+          return;
+        }
+        state.date = dateInput.value;
+        loadState();
+      });
+
+      $("search-input").addEventListener("input", function (e) {
+        state.filter = e.target.value;
+        render();
+      });
+
+      $("clear-search").addEventListener("click", clearSearch);
+
+      $("add-form").addEventListener("submit", submitNewPerson);
+
+      // Delegación: un solo listener para toda la lista (los ítems se recrean).
+      $("list-container").addEventListener("click", function (event) {
+        if (!event.target.closest) return;
+
+        // Botón eliminar: acción separada (con confirmación).
+        const deleteBtn = event.target.closest(".delete-person");
+        if (deleteBtn) {
+          const itemDel = deleteBtn.closest(".person");
+          if (itemDel && $("list-container").contains(itemDel)) {
+            const idDel = itemDel.dataset.id;
+            const nameDel = itemDel.querySelector(".person-name")
+              ? itemDel.querySelector(".person-name").textContent
+              : "esta persona";
+            deletePerson(idDel, nameDel);
+          }
+          return;
+        }
+
+        const item = event.target.closest(".person");
+        if (!item || !$("list-container").contains(item)) return;
+        const personaId = item.dataset.id;
+        if (personaId) toggleAttendance(personaId);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      bindEvents();
+      loadState({ showLoading: true });
+    });
+  })();
+  </script>
+</body>
+</html>

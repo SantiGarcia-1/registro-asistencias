@@ -1,0 +1,57 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Entorno / secretos ----
+.env
+.env.*
+!.env.example
+
+# ---- Vercel ----
+.vercel/
+
+# ---- Archivos temporales de Excel ----
+# Archivos de bloqueo que crea Excel al abrir un libro (~$Nombre.xlsx)
+~$*.xlsx
+~$*.xls
+~$*.xlsm
+# Temporales internos de generación/descarga
+.~tmp_*.xlsx
+
+# ---- Sistema / editores ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ---- Datos locales ----
+# La persistencia vive en MongoDB Atlas; la app ya no usa un .xlsx local
+# como almacén. Se ignora cualquier exportación/copia que se deje en data/.
+data/*.xlsx
+data/*.xls*
