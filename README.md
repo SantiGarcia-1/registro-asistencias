@@ -165,13 +165,22 @@ vercel --prod   # producción
 
 ## Solución de problemas
 
+- **En Vercel, `/` devuelve `{"detail":"Not Found"}`:** la app incluye un
+  middleware que normaliza el path por si el runtime reenvía la función con
+  el prefijo `/api/index`. Verificá que el **Root Directory** del proyecto en
+  Vercel sea la raíz del repositorio (donde están `vercel.json`, `api/`,
+  `main.py` y `static/`), que `static/index.html` esté incluido
+  (`includeFiles` en `vercel.json`) y que el último commit esté desplegado.
+  Para diagnosticar en vivo abrí `https://<tu-dominio>/api/debug`: reporta
+  la ruta del archivo HTML, si existe, el `cwd`, la ruta vista por FastAPI y
+  si `MONGODB_URI` está configurada. Si la función no arranca, la propia
+  ruta `/` devuelve un JSON con el traceback del error de importación.
 - **“Falta configurar MONGODB_URI” (503):** completá `.env` en local o la
-  variable de entorno en Vercel y reiniciá.
+  variable de entorno en Vercel y reiniciá / redesplegá.
 - **Error de conexión / timeout a Mongo:** revisá la cadena, que el usuario y
   la contraseña sean correctos, y **Network Access** en Atlas (la IP actual
   o `0.0.0.0/0` para Vercel).
 - **Duplicado (409):** ya existe una persona con ese nombre (se comparan
   mayúsculas/minúsculas).
-- Ahora el Excel **no se escribe en disco**, por lo que ya no aplica el
-  error de “archivo abierto en Excel”: la descarga se genera siempre al
-  momento.
+- El Excel **no se escribe en disco**, por lo que no aplica el error de
+  “archivo abierto en Excel”: la descarga se genera siempre al momento.

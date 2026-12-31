@@ -2,32 +2,31 @@
 main.py
 =======
 
-Aplicación web local / serverless de Registro de Asistencia 2027.
+Aplicación web (local y serverless en Vercel) de Registro de Asistencia 2027.
 
 - Expone la API JSON que consume el frontend vanilla (``static/index.html``).
 - Persiste en MongoDB Atlas a través de :mod:`db`.
 - Genera el Excel de descarga en memoria con :mod:`excel_service`.
 - Sirve el propio frontend en la ruta ``/``.
 
-Para desarrollo local:
+Diseñado para funcionar tanto con ``uvicorn main:app`` en local como con el
+runtime Python de Vercel (entrypoint ``api/index.py``). Por eso:
 
-    uvicorn main:app --reload
-
-o:
-
-    python main.py
-
-Variables de entorno (ver ``.env.example``):
-    MONGODB_URI   Cadena de conexión de MongoDB Atlas.
+- Las rutas de archivos se resuelven con rutas absolutas a partir de
+  ``Path(__file__).resolve()`` y no del directorio de trabajo actual.
+- Un middleware normaliza la ruta por si el gateway / runtime de Vercel
+  reenvía el path con el prefijo de la función (``/api/index``).
 """
 
 from __future__ import annotations
 
+import os
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from pymongo.errors import PyMongoError
@@ -35,14 +34,123 @@ from pymongo.errors import PyMongoError
 import db
 import excel_service as excel
 
-BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
-INDEX_FILE = STATIC_DIR / "index.html"
+# ---------------------------------------------------------------------------
+# Rutas absolutas de archivos estáticos
+# ---------------------------------------------------------------------------
+
+MAIN_FILE = Path(__file__).resolve()
+BASE_DIR = MAIN_FILE.parent
+
+
+def _candidate_index_files() -> list[Path]:
+    """Posibles ubicaciones de static/index.html en local y en Vercel."""
+    candidatos: list[Path] = []
+
+    # 1) Junto a este archivo y subiendo por los directorios padres.
+    for directorio in (BASE_DIR, *BASE_DIR.parents):
+        candidatos.append(directorio / "static" / "index.html")
+
+    # 2) Directorio de trabajo actual (por si el runtime cambia el cwd).
+    candidatos.append(Path.cwd() / "static" / "index.html")
+
+    # 3) Rutas típicas del bundle de Vercel / AWS Lambda.
+    candidatos.extend(
+        [
+            Path("/var/task/static/index.html"),
+            Path("/var/task/api/../static/index.html"),
+            Path("/var/task/main.py").parent / "static" / "index.html",
+        ]
+    )
+
+    # Quitar duplicados conservando el orden.
+    vistos: set[str] = set()
+    unicos: list[Path] = []
+    for ruta in candidatos:
+        clave = str(ruta)
+        if clave not in vistos:
+            vistos.add(clave)
+            unicos.append(ruta)
+    return unicos
+
+
+def find_index_file() -> Path:
+    """Devuelve el primer index.html existente; si no, la ruta preferida."""
+    for ruta in _candidate_index_files():
+        try:
+            if ruta.is_file():
+                return ruta
+        except OSError:
+            continue
+    return BASE_DIR / "static" / "index.html"
+
+
+INDEX_FILE = find_index_file()
+STATIC_DIR = INDEX_FILE.parent
 
 XLSX_MEDIA_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
 XLSX_FILENAME = "Registro_Asistencia_2027.xlsx"
+
+
+# ---------------------------------------------------------------------------
+# Middleware: normalización de ruta detrás del gateway de Vercel
+# ---------------------------------------------------------------------------
+
+# Prefijos con los que el runtime puede montar la función y que FastAPI
+# no conoce (nuestras rutas reales empiezan por "/" y "/api/...").
+_FUNC_PREFIXES = (
+    "/api/index.py",
+    "/api/index",
+    "/index.py",
+)
+
+# Cabeceras donde Vercel / proxies pueden conservar la ruta original.
+_ORIGINAL_PATH_HEADERS = (
+    "x-vercel-original-path",
+    "x-original-path",
+    "x-original-uri",
+    "x-forwarded-path",
+)
+
+
+class NormalizePathMiddleware:
+    """ASGI puro: corrige ``scope['path']`` antes del enrutado de FastAPI."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") == "http":
+            headers = {
+                k.decode("latin1").lower(): v.decode("latin1")
+                for k, v in scope.get("headers", [])
+            }
+            path = scope.get("path") or "/"
+
+            # 1) Si el gateway conservó la ruta original, confiar en ella.
+            for header in _ORIGINAL_PATH_HEADERS:
+                original = headers.get(header)
+                if original:
+                    original = original.split("?", 1)[0].strip()
+                    if original.startswith("/"):
+                        path = original
+                        break
+
+            # 2) Quitar el prefijo lógico de la función si quedó en el path.
+            for prefijo in _FUNC_PREFIXES:
+                if path == prefijo:
+                    path = "/"
+                    break
+                if path.startswith(prefijo + "/"):
+                    path = path[len(prefijo):] or "/"
+                    break
+
+            if not path.startswith("/"):
+                path = "/" + path
+
+            scope["path"] = path
+        await self.app(scope, receive, send)
 
 
 # ---------------------------------------------------------------------------
@@ -52,11 +160,11 @@ XLSX_FILENAME = "Registro_Asistencia_2027.xlsx"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Los índices se crean de forma idempotente. Si Mongo no está disponible
-    # (por ejemplo, falta MONGODB_URI en el primer arranque), no impedimos
-    # servir el frontend: la API devolverá un error claro en cada petición.
+    # (falta MONGODB_URI, IP no permitida, etc.) no impedimos servir el HTML:
+    # la API devolverá un error claro en cada petición.
     try:
         db.init_db()
-    except Exception as exc:  # noqa: BLE001 - queremos registrar cualquier causa
+    except Exception as exc:  # noqa: BLE001
         print(f"[startup] No se pudo inicializar MongoDB: {exc}")
     yield
 
@@ -67,9 +175,10 @@ app = FastAPI(
         "App simple para registrar asistencia a reuniones, con datos en "
         "MongoDB Atlas y exportación a Excel."
     ),
-    version="2.0.0",
+    version="2.1.0",
     lifespan=lifespan,
 )
+app.add_middleware(NormalizePathMiddleware)
 
 
 # ---------------------------------------------------------------------------
@@ -93,44 +202,43 @@ class PersonPayload(BaseModel):
 # ---------------------------------------------------------------------------
 
 @app.exception_handler(excel.InvalidDateError)
-async def handle_fecha_invalida(_request, exc: Exception) -> JSONResponse:
+async def handle_fecha_invalida(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.exception_handler(db.NombreInvalido)
-async def handle_nombre_invalido(_request, exc: Exception) -> JSONResponse:
+async def handle_nombre_invalido(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.exception_handler(db.PersonaNoEncontrada)
-async def handle_persona_no_encontrada(_request, exc: Exception) -> JSONResponse:
+async def handle_persona_no_encontrada(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": str(exc)})
 
 
 @app.exception_handler(db.PersonaDuplicada)
-async def handle_persona_duplicada(_request, exc: Exception) -> JSONResponse:
+async def handle_persona_duplicada(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=409, content={"detail": str(exc)})
 
 
 @app.exception_handler(db.ErrorConfiguracion)
-async def handle_configuracion(_request, exc: Exception) -> JSONResponse:
+async def handle_configuracion(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
 @app.exception_handler(db.ErrorBaseDatos)
-async def handle_error_db(_request, exc: Exception) -> JSONResponse:
+async def handle_error_db(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=502, content={"detail": str(exc)})
 
 
 @app.exception_handler(PyMongoError)
-async def handle_pymongo(_request, exc: PyMongoError) -> JSONResponse:
-    # Errores de red / servidor / selección de servidor de Mongo.
+async def handle_pymongo(_request: Request, exc: PyMongoError) -> JSONResponse:
     return JSONResponse(
         status_code=503,
         content={
             "detail": (
-                "No se pudo conectar con MongoDB. Verificá MONGODB_URI, que "
-                "el clúster de Atlas esté activo y que tu IP esté permitida "
+                "No se pudo conectar con MongoDB. Verificá MONGODB_URI, que el "
+                "clúster de Atlas esté activo y que tu IP esté permitida "
                 "(Network Access). Detalle técnico: " + str(exc)[:300]
             )
         },
@@ -138,7 +246,7 @@ async def handle_pymongo(_request, exc: PyMongoError) -> JSONResponse:
 
 
 # ---------------------------------------------------------------------------
-# Utilidad de estado (misma forma que consumía el frontend de Excel)
+# Utilidad de estado (misma forma que consumía el frontend)
 # ---------------------------------------------------------------------------
 
 def _resolver_iso(date_value: str | None) -> str:
@@ -174,6 +282,35 @@ def _build_state(fecha_iso: str) -> dict[str, Any]:
         "total_people": len(people),
         "dates": [excel.date_label_from_iso(f) for f in fechas],
         "people": people,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Diagnóstico (útil si el deploy vuelve a enrutar raro)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/debug", include_in_schema=False)
+def debug_info(request: Request) -> dict[str, Any]:
+    return {
+        "ok": True,
+        "version": app.version,
+        "cwd": os.getcwd(),
+        "main_file": str(MAIN_FILE),
+        "index_file": str(INDEX_FILE),
+        "index_exists": INDEX_FILE.is_file(),
+        "static_dir": str(STATIC_DIR),
+        "static_dir_exists": STATIC_DIR.is_dir(),
+        "python": sys.version.split()[0],
+        "mongodb_uri_set": bool(os.getenv("MONGODB_URI")),
+        "scope_path": request.scope.get("path"),
+        "root_path": request.scope.get("root_path"),
+        "url_path": request.url.path,
+        "vercel_headers": {
+            k: v
+            for k, v in request.headers.items()
+            if k.lower().startswith("x-vercel")
+            or k.lower() in ("x-forwarded-prefix", "x-original-uri")
+        },
     }
 
 
@@ -248,6 +385,29 @@ def download_excel() -> StreamingResponse:
         media_type=XLSX_MEDIA_TYPE,
         headers=headers,
     )
+
+
+# ---------------------------------------------------------------------------
+# Respaldo SPA: cualquier ruta no API desconocida devuelve el index.
+# Debe ir AL FINAL para no pisar las rutas explícitas.
+# ---------------------------------------------------------------------------
+
+@app.api_route("/{full_path:path}", methods=["GET"], include_in_schema=False)
+async def spa_fallback(full_path: str) -> Any:
+    # Las rutas de API que no matchearon mantienen su 404 JSON.
+    if full_path.startswith("api/") or full_path == "api":
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    if not INDEX_FILE.is_file():
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": (
+                    "No se encontró static/index.html en el despliegue. "
+                    f"Ruta buscada: {INDEX_FILE}"
+                )
+            },
+        )
+    return FileResponse(INDEX_FILE, media_type="text/html; charset=utf-8")
 
 
 # ---------------------------------------------------------------------------
