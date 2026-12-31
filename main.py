@@ -115,30 +115,41 @@ _ORIGINAL_PATH_HEADERS = (
 
 
 class NormalizePathMiddleware:
-    """ASGI puro: corrige ``scope['path']`` antes del enrutado de FastAPI."""
+    """ASGI puro: corrige ``scope['path']`` antes del enrutado de FastAPI.
+
+    Además expone cabeceras ``x-debug-*`` y un JSON con ``?__debug=1`` para
+    poder diagnosticar en producción cómo reescribe la ruta el runtime.
+    """
 
     def __init__(self, app: Any) -> None:
         self.app = app
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        debug: dict[str, str] = {}
+
         if scope.get("type") == "http":
             headers = {
                 k.decode("latin1").lower(): v.decode("latin1")
                 for k, v in scope.get("headers", [])
             }
-            path = scope.get("path") or "/"
+            raw_path = scope.get("path") or "/"
+            path = raw_path
+            header_usado = ""
 
-            # 1) Si el gateway conservó la ruta original, confiar en ella.
+            # 1) Si el gateway conservó una ruta original útil, usarla.
             for header in _ORIGINAL_PATH_HEADERS:
                 original = headers.get(header)
-                if original:
-                    original = original.split("?", 1)[0].strip()
-                    if original.startswith("/"):
-                        path = original
-                        break
+                if not original:
+                    continue
+                candidato = original.split("?", 1)[0].strip()
+                # Evita confundir la ruta lógica de la función (/api/index).
+                if candidato.startswith("/") and "/api/index" not in candidato:
+                    path = candidato
+                    header_usado = header
+                    break
 
-            # 2) Quitar el prefijo lógico de la función si quedó en el path.
-            for prefijo in _FUNC_PREFIXES:
+            # 2) Quitar prefijos lógicos con los que el runtime monte la función.
+            for prefijo in (*_FUNC_PREFIXES, "/index"):
                 if path == prefijo:
                     path = "/"
                     break
@@ -150,7 +161,38 @@ class NormalizePathMiddleware:
                 path = "/" + path
 
             scope["path"] = path
-        await self.app(scope, receive, send)
+            debug = {
+                "raw": raw_path,
+                "final": path,
+                "header": header_usado,
+                "query": scope.get("query_string", b"").decode("latin1")[:160],
+            }
+
+            # Diagnóstico completo bajo demanda, antes de entrar al router.
+            if b"__debug=1" in scope.get("query_string", b""):
+                from fastapi.responses import JSONResponse as _JSON
+
+                await _JSON(
+                    {
+                        "scope_path": raw_path,
+                        "scope_root_path": scope.get("root_path"),
+                        "path_despues_normalizar": path,
+                        "query_string": debug["query"],
+                        "header_original_usado": header_usado,
+                        "headers": headers,
+                    }
+                )(scope, receive, send)
+                return
+
+        async def _send_con_debug(message: dict[str, Any]) -> None:
+            if message.get("type") == "http.response.start" and debug:
+                encabezados = message.setdefault("headers", [])
+                encabezados.append((b"x-debug-raw-path", debug["raw"].encode("latin1")))
+                encabezados.append((b"x-debug-final-path", debug["final"].encode("latin1")))
+                encabezados.append((b"x-debug-orig-header", debug["header"].encode("latin1")))
+            await send(message)
+
+        await self.app(scope, receive, _send_con_debug)
 
 
 # ---------------------------------------------------------------------------
