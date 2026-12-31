@@ -9,13 +9,16 @@ Aplicación web (local y serverless en Vercel) de Registro de Asistencia 2027.
 - Genera el Excel de descarga en memoria con :mod:`excel_service`.
 - Sirve el propio frontend en la ruta ``/``.
 
-Diseñado para funcionar tanto con ``uvicorn main:app`` en local como con el
-runtime Python de Vercel (entrypoint ``api/index.py``). Por eso:
+Funciona con ``uvicorn main:app`` en local y con el runtime Python de Vercel
+(entrypoint ``api/index.py``). El middleware de abajo hace que el enrutado sea
+independiente del directorio de trabajo y de cómo el gateway de Vercel monte
+la función:
 
 - Las rutas de archivos se resuelven con rutas absolutas a partir de
-  ``Path(__file__).resolve()`` y no del directorio de trabajo actual.
-- Un middleware normaliza la ruta por si el gateway / runtime de Vercel
-  reenvía el path con el prefijo de la función (``/api/index``).
+  ``Path(__file__).resolve()``.
+- El rewrite de ``vercel.json`` conserva la ruta original en el query
+  ``__path`` (el runtime Python entrega siempre la ruta de la función); el
+  middleware la restaura en ``scope['path']``.
 """
 
 from __future__ import annotations
@@ -47,23 +50,21 @@ def _candidate_index_files() -> list[Path]:
     """Posibles ubicaciones de static/index.html en local y en Vercel."""
     candidatos: list[Path] = []
 
-    # 1) Junto a este archivo y subiendo por los directorios padres.
+    # Junto a este archivo y subiendo por los directorios padres.
     for directorio in (BASE_DIR, *BASE_DIR.parents):
         candidatos.append(directorio / "static" / "index.html")
 
-    # 2) Directorio de trabajo actual (por si el runtime cambia el cwd).
+    # Directorio de trabajo actual (por si el runtime cambia el cwd).
     candidatos.append(Path.cwd() / "static" / "index.html")
 
-    # 3) Rutas típicas del bundle de Vercel / AWS Lambda.
+    # Rutas típicas del bundle de Vercel / AWS Lambda.
     candidatos.extend(
         [
             Path("/var/task/static/index.html"),
-            Path("/var/task/api/../static/index.html"),
             Path("/var/task/main.py").parent / "static" / "index.html",
         ]
     )
 
-    # Quitar duplicados conservando el orden.
     vistos: set[str] = set()
     unicos: list[Path] = []
     for ruta in candidatos:
@@ -104,9 +105,10 @@ _FUNC_PREFIXES = (
     "/api/index.py",
     "/api/index",
     "/index.py",
+    "/index",
 )
 
-# Cabeceras donde Vercel / proxies pueden conservar la ruta original.
+# Cabeceras donde un proxy podría conservar la ruta original (plan B).
 _ORIGINAL_PATH_HEADERS = (
     "x-vercel-original-path",
     "x-original-path",
@@ -116,38 +118,27 @@ _ORIGINAL_PATH_HEADERS = (
 
 
 class NormalizePathMiddleware:
-    """ASGI puro: corrige ``scope['path']`` antes del enrutado de FastAPI.
-
-    Además expone cabeceras ``x-debug-*`` y un JSON con ``?__debug=1`` para
-    poder diagnosticar en producción cómo reescribe la ruta el runtime.
-    """
+    """ASGI puro: corrige ``scope['path']`` antes del enrutado de FastAPI."""
 
     def __init__(self, app: Any) -> None:
         self.app = app
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
-        debug: dict[str, str] = {}
-
         if scope.get("type") == "http":
             headers = {
                 k.decode("latin1").lower(): v.decode("latin1")
                 for k, v in scope.get("headers", [])
             }
-            raw_path = scope.get("path") or "/"
+            path = scope.get("path") or "/"
             query_string = scope.get("query_string", b"").decode("latin1")
             query_params = parse_qs(query_string)
             path_param = (query_params.get("__path") or [None])[0]
 
-            path = raw_path
-            header_usado = ""
-
-            # 0) Vercel reescribe hacia /api/index?__path=<ruta original>
-            #    porque el runtime Python entrega siempre la ruta de la función.
+            # 1) Vercel reescribe hacia /api/index?__path=<ruta original>.
             if path_param:
                 path = path_param if path_param.startswith("/") else "/" + path_param
-
-            # 1) Si el gateway conservó una ruta original útil en una cabecera.
-            if not path_param:
+            else:
+                # 2) Plan B: cabecera con la ruta original.
                 for header in _ORIGINAL_PATH_HEADERS:
                     original = headers.get(header)
                     if not original:
@@ -156,11 +147,10 @@ class NormalizePathMiddleware:
                     # Evita confundir la ruta lógica de la función (/api/index).
                     if candidato.startswith("/") and "/api/index" not in candidato:
                         path = candidato
-                        header_usado = header
                         break
 
-            # 2) Quitar prefijos lógicos con los que el runtime monte la función.
-            for prefijo in (*_FUNC_PREFIXES, "/index"):
+            # 3) Quitar prefijos lógicos con los que el runtime monte la función.
+            for prefijo in _FUNC_PREFIXES:
                 if path == prefijo:
                     path = "/"
                     break
@@ -172,38 +162,8 @@ class NormalizePathMiddleware:
                 path = "/" + path
 
             scope["path"] = path
-            debug = {
-                "raw": raw_path,
-                "final": path,
-                "header": header_usado,
-                "query": query_string[:160],
-            }
 
-            # Diagnóstico completo bajo demanda, antes de entrar al router.
-            if b"__debug=1" in scope.get("query_string", b""):
-                from fastapi.responses import JSONResponse as _JSON
-
-                await _JSON(
-                    {
-                        "scope_path": raw_path,
-                        "scope_root_path": scope.get("root_path"),
-                        "path_despues_normalizar": path,
-                        "query_string": debug["query"],
-                        "header_original_usado": header_usado,
-                        "headers": headers,
-                    }
-                )(scope, receive, send)
-                return
-
-        async def _send_con_debug(message: dict[str, Any]) -> None:
-            if message.get("type") == "http.response.start" and debug:
-                encabezados = message.setdefault("headers", [])
-                encabezados.append((b"x-debug-raw-path", debug["raw"].encode("latin1")))
-                encabezados.append((b"x-debug-final-path", debug["final"].encode("latin1")))
-                encabezados.append((b"x-debug-orig-header", debug["header"].encode("latin1")))
-            await send(message)
-
-        await self.app(scope, receive, _send_con_debug)
+        await self.app(scope, receive, send)
 
 
 # ---------------------------------------------------------------------------
@@ -339,7 +299,7 @@ def _build_state(fecha_iso: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Diagnóstico (útil si el deploy vuelve a enrutar raro)
+# Diagnóstico mínimo (sin secretos ni cabeceras del gateway)
 # ---------------------------------------------------------------------------
 
 @app.get("/api/debug", include_in_schema=False)
@@ -358,12 +318,6 @@ def debug_info(request: Request) -> dict[str, Any]:
         "scope_path": request.scope.get("path"),
         "root_path": request.scope.get("root_path"),
         "url_path": request.url.path,
-        "vercel_headers": {
-            k: v
-            for k, v in request.headers.items()
-            if k.lower().startswith("x-vercel")
-            or k.lower() in ("x-forwarded-prefix", "x-original-uri")
-        },
     }
 
 
